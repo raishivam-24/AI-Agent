@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Dispatch — Work Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #15171b;
+    --panel: #1c1f25;
+    --border: #2a2e35;
+    --text: #e8e6e1;
+    --muted: #8b8f96;
+    --accent: #e8a33d;
+    --good: #5fae7a;
+    --urgent: #d9694f;
+    --radius: 6px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 22px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .brand h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+
+  .brand span.tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 2px 6px;
+  }
+
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--good);
+    box-shadow: 0 0 0 3px rgba(95,174,122,0.15);
+  }
+
+  main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 22px;
+    max-width: 760px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .line {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    animation: rise 0.25s ease;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .glyph {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    flex-shrink: 0;
+    padding-top: 1px;
+    user-select: none;
+  }
+
+  .line.user .glyph { color: var(--accent); }
+  .line.agent .glyph { color: var(--good); }
+
+  .content { white-space: pre-wrap; word-wrap: break-word; }
+
+  .timestamp {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-left: 8px;
+  }
+
+  .empty-state {
+    color: var(--muted);
+    font-size: 13.5px;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.7;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+
+  footer {
+    border-top: 1px solid var(--border);
+    background: var(--panel);
+    padding: 14px 22px 18px;
+  }
+
+  form {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 4px 4px 4px 14px;
+  }
+
+  form .caret {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    padding: 10px 0;
+  }
+
+  input::placeholder { color: var(--muted); }
+
+  button {
+    background: var(--accent);
+    color: #1a1300;
+    border: none;
+    border-radius: 4px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+  }
+
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: 0.5; cursor: default; }
+
+  .hint {
+    max-width: 760px;
+    margin: 8px auto 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>DISPATCH</h1>
+    <span class="tag">work agent</span>
+  </div>
+  <div class="status"><span class="dot"></span> connected</div>
+</header>
+
+<main id="log">
+  <div class="empty-state" id="empty">
+    &gt; try: "add a task: fix login bug, high priority, due 2026-08-01"
+    &gt; try: "what's on my plate today?"
+    &gt; try: "show workload for Engineering"
+  </div>
+</main>
+
+<footer>
+  <form id="chat-form">
+    <span class="caret">&gt;</span>
+    <input id="chat-input" type="text" placeholder="Tell Dispatch what to track, assign, or check..." autocomplete="off" autofocus />
+    <button type="submit" id="send-btn">Send</button>
+  </form>
+  <div class="hint">Backend: POST /chat &mdash; Google Antigravity SDK agent</div>
+</footer>
+
+<script>
+  const log = document.getElementById('log');
+  const empty = document.getElementById('empty');
+  const form = document.getElementById('chat-form');
+  const input = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+
+  function timeNow() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function addLine(role, text) {
+    if (empty && empty.parentNode) empty.remove();
+    const line = document.createElement('div');
+    line.className = 'line ' + role;
+    const glyph = role === 'user' ? '&gt;' : '&#9679;';
+    line.innerHTML = `
+      <span class="glyph">${glyph}</span>
+      <div>
+        <span class="content"></span>
+        <span class="timestamp">${timeNow()}</span>
+      </div>
+    `;
+    line.querySelector('.content').textContent = text;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = input.value.trim();
+    if (!message) return;
+
+    addLine('user', message);
+    input.value = '';
+    sendBtn.disabled = true;
+    addLine('agent', 'working...');
+    const pending = log.lastElementChild;
+
+    try {
+      const res = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+      });
+      const data = await res.json();
+      pending.querySelector('.content').textContent = data.reply;
+    } catch (err) {
+      pending.querySelector('.content').textContent = 'Error reaching the agent. Is the server running?';
+    } finally {
+      sendBtn.disabled = false;
+      input.focus();
+    }
+  });
+</script>
+
+</body>
+</html>
